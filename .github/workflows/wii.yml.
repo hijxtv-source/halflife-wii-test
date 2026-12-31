@@ -1,0 +1,37 @@
+name: Compilar Wii
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitppc
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: MintFerret/xash3d-fwgs
+          path: xash3d-fwgs
+          submodules: recursive
+      - uses: actions/checkout@v4
+        with:
+          repository: MintFerret/mainui_cpp
+          path: mainui_cpp
+          submodules: recursive
+      - uses: actions/checkout@v4
+        with:
+          repository: MintFerret/hlsdk-portable
+          path: hlsdk-portable
+          submodules: recursive
+      - name: Instalar librerias
+        run: |
+          dkp-pacman -Sy
+          for p in wii-dev wii-cmake wii-sdl2 wii-opengx ppc-bzip2 ppc-freetype ppc-zlib ppc-libogg ppc-libvorbis ppc-libopus ppc-opusfile; do
+            dkp-pacman -S --noconfirm --needed $p || echo "No se pudo instalar $p"
+          done
+      - name: Compilar
+        run: |
+          cd xash3d-fwgs
+          cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=/opt/devkitpro/cmake/Wii.cmake
+          cmake --build build -j2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: halflife-wii
+          path: xash3d-fwgs/build/*.dol
